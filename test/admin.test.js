@@ -149,7 +149,7 @@ test('the admin pages: a visitor is sent to sign in, a customer is told it is fo
     for (const link of ADMIN_PAGES) assert.ok(ok.text.includes(`href="${link}"`), `${page} links to ${link}`);
   }
   // the public pages stay public and never show the admin's links
-  const home = await s.get('/', { headers: HTML_ASK });
+  const home = await s.get('/home', { headers: HTML_ASK });
   assert.equal(home.status, 200);
 });
 

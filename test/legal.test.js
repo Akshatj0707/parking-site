@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { makeSite } = require('./helpers');
+const { makeSite, pageGetter } = require('./helpers');
 const { loadConfig } = require('../src/config');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -28,7 +28,7 @@ const FOOTER_LINKS = {
   '/shipping': 'Shipping and delivery',
   '/contact': 'Contact',
 };
-const OTHER_PAGES = ['/', '/book', '/lookup', '/dashboard'];
+const OTHER_PAGES = ['/home', '/book', '/lookup', '/dashboard'];
 
 const footerOf = (html) => (/<footer[\s\S]*?<\/footer>/.exec(html) || [''])[0];
 const hrefsIn = (html) => [...html.matchAll(/href="(\/[^"#?]*)(?:[#?][^"]*)?"/g)].map((m) => m[1]);
@@ -88,8 +88,9 @@ test('the files that hold the words of the policy pages are not served as they a
 test('every page has the footer links to all six policy pages, and each of them works', async (t) => {
   const site = await makeSite();
   t.after(() => site.close());
+  const open = await pageGetter(site);
   for (const url of [...OTHER_PAGES, ...Object.keys(POLICY)]) {
-    const res = await site.get(url);
+    const res = await open(url);
     assert.equal(res.status, 200, url);
     const footer = footerOf(res.text);
     assert.ok(footer, `${url} has a footer`);
@@ -160,11 +161,12 @@ test('the refund policy gives Razorpay’s refund time, the cancellation rule, a
 test('no page quotes an older refund time than the one Razorpay gives', async (t) => {
   const site = await makeSite();
   t.after(() => site.close());
+  const open = await pageGetter(site);
   for (const url of [...OTHER_PAGES, ...Object.keys(POLICY)]) {
-    const { text } = await site.get(url);
+    const { text } = await open(url);
     assert.doesNotMatch(text, /5 to 7 working days|5-7 (working|business) days/i, url);
   }
-  assert.ok((await site.get('/')).text.includes('5 to 10 working days'), 'the home page answer gives the right time');
+  assert.ok((await site.get('/home')).text.includes('5 to 10 working days'), 'the home page answer gives the right time');
 });
 
 test('the privacy policy says what is kept, who else sees it, and that the vehicle number can be looked up', async (t) => {
@@ -222,12 +224,12 @@ test('without business details the contact page still says how to reach the lot'
 test('"contact us" lines name the phone when only a phone is set, and the email when only an email is set', async (t) => {
   const phoneOnly = await makeSite({ env: { SUPPORT_PHONE: '98765 43210' } });
   t.after(() => phoneOnly.close());
-  const a = (await phoneOnly.get('/')).text;
+  const a = (await phoneOnly.get('/home')).text;
   assert.ok(a.includes('Call <a href="tel:9876543210">98765 43210</a>.'), 'phone only');
   assert.ok(!a.includes('mailto:'));
   const emailOnly = await makeSite({ env: { SUPPORT_EMAIL: 'help@example.com' } });
   t.after(() => emailOnly.close());
-  const b = (await emailOnly.get('/')).text;
+  const b = (await emailOnly.get('/home')).text;
   assert.ok(b.includes('Email <a href="mailto:help@example.com">help@example.com</a>.'), 'email only');
   assert.ok(!b.includes('tel:'));
 });
@@ -262,6 +264,6 @@ test('business details are read from the settings, trimmed and kept to a sensibl
 test('the home page FAQ points to the refund policy', async (t) => {
   const site = await makeSite();
   t.after(() => site.close());
-  const { text } = await site.get('/');
+  const { text } = await site.get('/home');
   assert.ok(text.includes('<a href="/refunds">cancellation and refund policy</a>'));
 });

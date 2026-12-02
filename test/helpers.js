@@ -274,7 +274,20 @@ async function makeChatSite(t, steps, { env = {}, chat = {}, ...rest } = {}) {
 const chatBody = (...texts) => ({ messages: texts.length === 1 && Array.isArray(texts[0]) ? texts[0] : texts.map((content) => ({ role: 'user', content })) });
 const say = (site, ...texts) => site.app.locals.chat.reply(chatBody(...texts), { visitor: 'test-visitor' });
 
+// The booking page asks a visitor to sign in first, so a test that wants the real page opens it as a signed-in customer.
+async function customerCookie(site, email = 'page.tester@example.com') {
+  const r = await site.post('/api/auth/signup', { name: 'Page Tester', email, password: 'a-good-password' });
+  const line = r.headers.getSetCookie().find((c) => c.startsWith('bf_session='));
+  return line.split(';')[0];
+}
+async function pageGetter(site) {
+  const cookie = await customerCookie(site);
+  return (url) => site.get(url, { headers: { cookie } });
+}
+
 module.exports = {
+  customerCookie,
+  pageGetter,
   KEY_ID, KEY_SECRET, WEBHOOK_SECRET, START, MINUTE,
   fakeRazorpay, fakeDatabase, makeSite, sign, pay, bookAndPay, car, bike, AVAILABILITY_URL, webhookEvent, signedWebhook, basic,
   json, claudeMessage, claudeSays, claudeError, toolUse, fakeClaude, AI_KEY, makeChatSite, chatBody, say,

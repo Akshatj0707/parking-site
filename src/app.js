@@ -23,7 +23,7 @@ const roles = require('./roles');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 // The only pages the site serves. Each one is plain HTML with {{TOKENS}} that are filled in from the settings.
 const PAGES = {
-  '/': 'index.html',
+  '/home': 'index.html', // the public home page (rates, how it works); the front door at / sends visitors to sign in first
   '/book': 'book.html',
   '/lookup': 'lookup.html',
   '/dashboard': 'dashboard.html',
@@ -1021,6 +1021,23 @@ function createApp({ config, store, razorpay = null, now = Date.now, log = conso
     if (!inv) return invoicePage(res, 404, invoiceMessage('bad', 'Not a match', 'This invoice number and code do not match what this website issued, or the amount was changed. Do not accept it as proof of payment.'));
     const text = `${inv.kind === 'tax' ? 'Tax invoice' : 'Receipt'} ${inv.no} dated ${inv.date}, issued by ${inv.seller.name} for vehicle ${inv.buyer.plate}: ₹${(inv.totalPaise / 100).toFixed(2)}.${inv.test ? ' This is a test copy: no real payment was made.' : ''}`;
     return invoicePage(res, 200, invoiceMessage(inv.test ? 'warn' : 'ok', 'This invoice is genuine', text));
+  });
+
+  // ---- The front door ------------------------------------------------------------------------------
+  // Opening the site, or the booking page, without being signed in goes to the sign in / sign up page first; after that the
+  // customer carries on to booking (the page sends them on to ?next). Someone who is already signed in skips the sign in page:
+  // a customer goes to booking, the owner and officials to the dashboard, a gate attendant to the scanner. The public home
+  // page (rates, how it works) stays open at /home.
+  const SIGN_IN_FIRST = '/login?next=' + encodeURIComponent('/book');
+  const startPage = (session) => (!session ? null : session.role === 'attendant' ? '/scan' : STAFF_ROLES.has(session.role) ? '/dashboard' : '/book');
+  app.get('/', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.redirect(302, startPage(auth.current(req)) || SIGN_IN_FIRST);
+  });
+  app.get('/book', (req, res, next) => {
+    if (auth.current(req)) return next();
+    res.set('Cache-Control', 'no-store');
+    return res.redirect(302, SIGN_IN_FIRST);
   });
 
   // ---- Pages and files ---------------------------------------------------------------------------

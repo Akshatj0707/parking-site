@@ -105,7 +105,7 @@ const rssMb = (pid) => {
 
 // ---- The scenarios -----------------------------------------------------------------------------------------------------
 const scenarios = [
-  { name: 'home', about: 'GET /', requests: [{ method: 'GET', path: '/', setupRequest: (req) => withCrowd(req) }] },
+  { name: 'home', about: 'GET /home', requests: [{ method: 'GET', path: '/home', setupRequest: (req) => withCrowd(req) }] },
   { name: 'availability', about: 'GET /api/availability', requests: [{ method: 'GET', setupRequest: (req) => withCrowd({ ...req, path: availabilityPath() }) }] },
   {
     name: 'hold-bay',

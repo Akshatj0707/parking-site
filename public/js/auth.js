@@ -51,8 +51,9 @@
         const done = await post('/api/auth/login', { identifier: id.input.value, password: pw.input.value });
         await refreshSession();
         const wanted = safeNext();
-        // staff (the owner, a government official) may go to a staff page; a customer never is sent to one
-        location.assign(wanted && (isStaff(done.user) || !operatorPath(wanted)) ? wanted : done.next);
+        // staff (the owner, a government official) are only sent on to a staff page, a customer never to one: so the owner who
+        // opens the site goes to the dashboard, a customer to booking
+        location.assign(wanted && (isStaff(done.user) ? operatorPath(wanted) : !operatorPath(wanted)) ? wanted : done.next);
       } catch (err) {
         go.disabled = false;
         show(message, err.message);
