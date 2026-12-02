@@ -13,6 +13,7 @@ It is set up for one lot with **200 four-wheeler bays** and **250 two-wheeler ba
 
 **What you get**
 
+- **Sign in first**: opening the site (or `/book`) without being signed in goes to the sign in / sign up page (`/login`, `/signup`), and a customer then carries on to booking. Someone who is already signed in skips it: a customer goes to booking, the owner and officials to the dashboard, a gate attendant to the scanner. The public home page with the rates and how it works stays open at `/home`.
 - **Book a bay** (`/book`): choose 4-wheeler or 2-wheeler, type the vehicle number, pick a day, a start time and 1 to 4 hours, pick a bay (or let the site choose one) and pay.
 - **Razorpay checkout**: the real Razorpay payment popup, in free test mode (no real money) or live mode. There is no pretend payment on a live site: without Razorpay keys, booking is switched off.
 - **Find my booking** (`/lookup`): type a vehicle number to see its current and upcoming bookings with the bay and the time.

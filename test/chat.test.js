@@ -170,7 +170,7 @@ test('the chat route answers with a reply, buttons, cards and the way it was ans
   assert.ok(r.json.reply.includes('₹40'));
   assert.ok(Array.isArray(r.json.actions) && Array.isArray(r.json.cards));
   // The browser only ever talks to this site, so the page rules need no new address.
-  const csp = (await site.get('/')).headers.get('content-security-policy');
+  const csp = (await site.get('/home')).headers.get('content-security-policy');
   assert.match(csp, /connect-src 'self' https:\/\/\*\.razorpay\.com/);
   assert.ok(!/anthropic/i.test(csp));
 });

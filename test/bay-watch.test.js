@@ -335,7 +335,7 @@ test('moving needs the admin sign-in, a customer cannot, and a page of another w
 
 test('the terms, the refund page and the home page tell the truth about a customer who does not arrive', async (t) => {
   const s = await site(t);
-  for (const url of ['/terms', '/refunds', '/']) {
+  for (const url of ['/terms', '/refunds', '/home']) {
     const page = await s.get(url);
     assert.equal(page.status, 200, url);
     assert.match(page.text, /30 minutes after the start, the bay is released for other customers and the amount is not refunded/, url);
