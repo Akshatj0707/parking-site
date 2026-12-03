@@ -13,7 +13,7 @@ It is set up for one lot with **200 four-wheeler bays** and **250 two-wheeler ba
 
 **What you get**
 
-- **Sign in first**: opening the site (or `/book`) without being signed in goes to the sign in / sign up page (`/login`, `/signup`), and a customer then carries on to booking. Someone who is already signed in skips it: a customer goes to booking, the owner and officials to the dashboard, a gate attendant to the scanner. The public home page with the rates and how it works stays open at `/home`.
+- **Sign in first**: opening the site (or `/book`) without being signed in goes to the sign in / sign up page (`/login`, `/signup`), and a customer then carries on to booking. Someone who is already signed in skips it: a customer goes to booking, the owner and officials to the dashboard, a gate attendant to the scanner. The public home page with the rates and how it works stays open at `/home`. If you set `CUSTOMER_LOGIN_REQUIRED=off`, none of this applies: the site address shows the home page and anyone can open booking.
 - **Book a bay** (`/book`): choose 4-wheeler or 2-wheeler, type the vehicle number, pick a day, a start time and 1 to 4 hours, pick a bay (or let the site choose one) and pay.
 - **Razorpay checkout**: the real Razorpay payment popup, in free test mode (no real money) or live mode. There is no pretend payment on a live site: without Razorpay keys, booking is switched off.
 - **Find my booking** (`/lookup`): type a vehicle number to see its current and upcoming bookings with the bay and the time.
@@ -258,7 +258,7 @@ Every setting is optional. After changing `.env`, stop the site (Ctrl+C) and sta
 | `OPERATOR_USER`, `OPERATOR_PASSWORD` | The admin's sign-in (for `/login` and every admin page). | `operator`, empty |
 | `EMAIL_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_PROVIDER` | Email to the customer when the admin cancels (and refunds) a booking. Uses Brevo (`brevo`, the default) or Resend (`resend`) over HTTPS, because Render's free size blocks SMTP. `EMAIL_FROM` must be a sender you verified in that service. Without the key and the sender, nothing is emailed and the admin is told so under the booking. Put the key only in Render. | empty, empty, site name, `brevo` |
 | `EXTRA_ADMIN_EMAIL`, `EXTRA_ADMIN_PASSWORD`, `EXTRA_ADMIN_NAME` | A second admin who signs in at `/login` with this email and password and has every right the admin has. Set the email and the password together, only on your host, never in a file on GitHub. Remove them and that email goes back to being a plain customer. | empty, empty, `Admin` |
-| `CUSTOMER_LOGIN_REQUIRED` | `off` lets anyone book without an account. | on |
+| `CUSTOMER_LOGIN_REQUIRED` | `off` lets anyone book without an account; the site address then opens the home page instead of the sign in page. | on |
 | `SESSION_SECRET` | Optional key that signs the sign-in cookies. Without it a random key is kept in the data folder. | not set |
 | `SEED_TEST_CUSTOMER` | `on` makes a test customer with a published password, for trying the site on your own computer (see Accounts and roles). Never made with Razorpay keys set. | off |
 | `SITE_NAME` | The name shown on every page (up to 40 characters). | `Bayfind` |
