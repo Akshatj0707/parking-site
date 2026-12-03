@@ -172,6 +172,12 @@ function createPageRenderer(config, now) {
       EXTEND_MAX_HOURS: String(config.extend.maxHours),
       EXTEND_MAX_TOTAL_HOURS: String(config.extend.maxTotalHours),
       MAX_ADVANCE_DAYS: String(config.maxAdvanceDays),
+      ACCOUNT_LEAD: config.auth.customerLoginRequired
+        ? 'No app to install. Sign in or create a free account once, and everything happens on this website.'
+        : 'No account and no app. Everything happens on this website.',
+      ACCOUNT_ANSWER: config.auth.customerLoginRequired
+        ? 'Yes, a free one: your name, an email address and a password. After you sign in you book with your vehicle number and pay online, and your bookings are kept under My bookings. To see a booking again you can also open Find my booking and type the same number.'
+        : 'No. You book with your vehicle number and pay online. To see a booking again, open Find my booking and type the same number.',
       NO_SHOW_MINUTES: String(config.gate.noShowMinutes),
       NO_SHOW_TEXT: config.gate.noShowMinutes > 0
         ? `If your vehicle has not been scanned in ${config.gate.noShowMinutes} minutes after the start, the bay is released for other customers and the amount is not refunded. If you come later and the bay is still free, you can still park.`
@@ -1027,15 +1033,20 @@ function createApp({ config, store, razorpay = null, now = Date.now, log = conso
   // Opening the site, or the booking page, without being signed in goes to the sign in / sign up page first; after that the
   // customer carries on to booking (the page sends them on to ?next). Someone who is already signed in skips the sign in page:
   // a customer goes to booking, the owner and officials to the dashboard, a gate attendant to the scanner. The public home
-  // page (rates, how it works) stays open at /home.
+  // page (rates, how it works) stays open at /home. When the owner lets people book without an account
+  // (CUSTOMER_LOGIN_REQUIRED=off) none of this applies: the site address shows the home page and anyone can open booking.
   const SIGN_IN_FIRST = '/login?next=' + encodeURIComponent('/book');
   const startPage = (session) => (!session ? null : session.role === 'attendant' ? '/scan' : STAFF_ROLES.has(session.role) ? '/dashboard' : '/book');
   app.get('/', (req, res) => {
+    if (!config.auth.customerLoginRequired) {
+      res.set('Cache-Control', 'no-cache');
+      return res.type('html').send(renderPage('index.html'));
+    }
     res.set('Cache-Control', 'no-store');
-    res.redirect(302, startPage(auth.current(req)) || SIGN_IN_FIRST);
+    return res.redirect(302, startPage(auth.current(req)) || SIGN_IN_FIRST);
   });
   app.get('/book', (req, res, next) => {
-    if (auth.current(req)) return next();
+    if (!config.auth.customerLoginRequired || auth.current(req)) return next();
     res.set('Cache-Control', 'no-store');
     return res.redirect(302, SIGN_IN_FIRST);
   });

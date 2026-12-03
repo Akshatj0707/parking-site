@@ -11,6 +11,7 @@ const path = require('node:path');
 const { makeSite } = require('./helpers');
 
 const OP = { OPERATOR_PASSWORD: 'correct horse battery' };
+const REQUIRED = { ...OP, CUSTOMER_LOGIN_REQUIRED: 'on' }; // the default of a real site (the test helper turns it off)
 const HTML_ASK = { accept: 'text/html,application/xhtml+xml' };
 const NO_FOLLOW = { redirect: 'manual', headers: HTML_ASK };
 const SIGN_IN_FIRST = '/login?next=%2Fbook';
@@ -22,7 +23,7 @@ const cookieOf = (r) => {
 const asCookie = (cookie) => ({ redirect: 'manual', headers: { cookie, ...HTML_ASK } });
 const PUBLIC = path.join(__dirname, '..', 'public');
 
-async function site(t, env = OP) {
+async function site(t, env = REQUIRED) {
   const s = await makeSite({ env });
   t.after(() => s.close());
   return s;
@@ -96,4 +97,25 @@ test('after signing in the page sends a customer to booking and staff only to st
   const js = fs.readFileSync(path.join(PUBLIC, 'js', 'auth.js'), 'utf8');
   assert.ok(js.includes('isStaff(done.user) ? operatorPath(wanted) : !operatorPath(wanted)'), 'staff never land on /book, customers never on a staff page');
   assert.ok(js.includes("wanted && !operatorPath(wanted) ? wanted : '/account'"), 'a new customer carries on to the page they wanted (booking)');
+});
+
+test('when the owner lets people book without an account the site address shows the home page and booking stays open', async (t) => {
+  const s = await site(t, { ...OP, CUSTOMER_LOGIN_REQUIRED: 'off' });
+  const root = await s.get('/', NO_FOLLOW);
+  assert.equal(root.status, 200, 'no redirect');
+  assert.ok(root.text.includes('id="pricing"') && root.text.includes('id="how"'), 'it is the home page');
+  const book = await s.get('/book', NO_FOLLOW);
+  assert.equal(book.status, 200, 'a visitor can open booking');
+});
+
+test('the home page says what is true about accounts for the way the site is set up', async (t) => {
+  const on = await site(t);
+  const required = (await on.get('/home')).text;
+  assert.ok(required.includes('Sign in or create a free account once'), 'it says an account is needed');
+  assert.ok(!required.includes('No account and no app'), 'it never says that no account is needed');
+  assert.ok(required.includes('Yes, a free one'), 'the question "Do I need an account?" is answered yes');
+  const off = await site(t, { ...OP, CUSTOMER_LOGIN_REQUIRED: 'off' });
+  const optional = (await off.get('/home')).text;
+  assert.ok(optional.includes('No account and no app') && optional.includes('No. You book with your vehicle number'));
+  assert.ok(!optional.includes('{{'), 'no unfilled placeholder is left on the page');
 });
